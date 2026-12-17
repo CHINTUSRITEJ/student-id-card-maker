@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Student ID Card Maker</title>
+<meta name="claude:search" content="Student ID card maker. Type student details, upload college logo, student photo, background college photo and principal signature, pick card colours, see a live preview and download the card as PNG or PDF. Also called ID card generator or college identity card creator.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#f4f5f8;--panel:#fff;--ink:#1c2030;--mute:#667;--line:#d9dce5;--acc:#1d4ed8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14161c;--panel:#1d2029;--ink:#e8eaf0;--mute:#9aa0b0;--line:#33384a;--acc:#4f7bff}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14161c;--panel:#1d2029;--ink:#e8eaf0;--mute:#9aa0b0;--line:#33384a;--acc:#4f7bff}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{font-size:20px;margin:0 0 4px}
+.wrap{max-width:1100px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:16px 0 4px}
+label{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}
+input[type=text],input[type=date]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+input[type=file]{width:100%;font-size:13px;color:var(--ink)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.colors{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+input[type=color]{width:100%;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:2px}
+input[type=range]{width:100%}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+button{flex:1;min-width:130px;padding:11px 14px;border:0;border-radius:9px;background:var(--acc);color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer}
+button.alt{background:transparent;color:var(--acc);border:1.5px solid var(--acc)}
+#msg{font-size:13px;color:var(--mute);margin-top:8px;min-height:18px}
+.stage{display:flex;flex-direction:column;align-items:center;position:sticky;top:12px}
+@media(max-width:820px){.stage{position:static;order:-1}}
+#fit{width:100%;max-width:540px}
+#scaler{width:540px;height:340px;transform-origin:top left}
+.card{position:relative;width:540px;height:340px;overflow:hidden;border-radius:16px;background:#fff;color:#111;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.22)}
+.cbg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.2}
+.head{position:relative;height:76px;display:flex;align-items:center;gap:12px;padding:0 16px;color:#fff}
+.logo{width:52px;height:52px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:22px;color:#555;flex:none}
+.logo img{width:100%;height:100%;object-fit:contain}
+.cname{font-size:19px;font-weight:700;line-height:1.15}
+.ctag{font-size:11px;opacity:.9;margin-top:2px}
+.body{position:relative;display:flex;gap:16px;padding:14px 16px 0}
+.pic{width:110px;height:138px;border:3px solid var(--c);border-radius:8px;background:#e6e8ee;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;color:#889;font-size:12px}
+.pic img{width:100%;height:100%;object-fit:cover}
+.info{flex:1;min-width:0}
+.sname{font-size:21px;font-weight:800;color:var(--c);line-height:1.1;margin-bottom:6px;word-break:break-word}
+.kv{display:grid;grid-template-columns:62px 1fr;font-size:12.5px;line-height:1.5}
+.kv b{color:#444;font-weight:600}
+.kv span{word-break:break-word}
+.foot{position:absolute;left:0;right:0;bottom:0;height:62px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 16px 14px}
+.foot .bar{position:absolute;left:0;right:0;bottom:0;height:8px;background:var(--c)}
+.valid{font-size:11px;color:#444}
+.sig{text-align:center;min-width:110px}
+.sig img{display:block;height:34px;max-width:120px;margin:0 auto;object-fit:contain}
+.sig div{border-top:1px solid #444;font-size:10.5px;font-weight:600;padding-top:1px;color:#333}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="panel">
+    <h1>Student ID Card Maker</h1>
+    <div style="color:var(--mute);font-size:13px">Fill details, upload images, pick colours, then download.</div>
+
+    <h2>College</h2>
+    <label>College name</label><input type="text" id="college" value="Your College Name">
+    <label>Tagline / address</label><input type="text" id="tag" value="Affiliated to University · City">
+    <label>College logo</label><input type="file" id="logoF" accept="image/*">
+    <label>Background college photo</label><input type="file" id="bgF" accept="image/*">
+    <label>Background photo strength</label><input type="range" id="bgO" min="0" max="60" value="20">
+
+    <h2>Student</h2>
+    <label>Name</label><input type="text" id="name" value="Student Name">
+    <div class="row">
+      <div><label>ID / Roll no.</label><input type="text" id="id" value="2026-0001"></div>
+      <div><label>Blood group</label><input type="text" id="blood" value="O+"></div>
+    </div>
+    <div class="row">
+      <div><label>Course</label><input type="text" id="course" value="B.Sc. Computer Science"></div>
+      <div><label>Year / Batch</label><input type="text" id="year" value="2024 – 2027"></div>
+    </div>
+    <div class="row">
+      <div><label>Date of birth</label><input type="date" id="dob" value="2005-01-01"></div>
+      <div><label>Phone</label><input type="text" id="phone" value="9876543210"></div>
+    </div>
+    <label>Address</label><input type="text" id="addr" value="Warangal, Telangana">
+    <label>Valid till</label><input type="text" id="valid" value="June 2027">
+    <label>Student photo</label><input type="file" id="picF" accept="image/*">
+    <label>Principal signature (image)</label><input type="file" id="sigF" accept="image/*">
+    <label>Signatory title</label><input type="text" id="sigT" value="Principal">
+
+    <h2>Colours</h2>
+    <div class="colors">
+      <div><label>Card colour</label><input type="color" id="cc" value="#1d4ed8"></div>
+      <div><label>Header text</label><input type="color" id="ht" value="#ffffff"></div>
+      <div><label>Card base</label><input type="color" id="cb" value="#ffffff"></div>
+    </div>
+
+    <div class="btns">
+      <button id="png">Download PNG</button>
+      <button id="pdf" class="alt">Download PDF</button>
+    </div>
+    <div id="msg"></div>
+  </div>
+
+  <div class="stage">
+    <div id="fit"><div id="scaler">
+      <div class="card" id="card">
+        <div class="cbg" id="vbg"></div>
+        <div class="head" id="vhead">
+          <div class="logo" id="vlogo">🎓</div>
+          <div><div class="cname" id="vcollege"></div><div class="ctag" id="vtag"></div></div>
+        </div>
+        <div class="body">
+          <div class="pic" id="vpic">Photo</div>
+          <div class="info">
+            <div class="sname" id="vname"></div>
+            <div class="kv">
+              <b>ID No.</b><span id="vid"></span>
+              <b>Course</b><span id="vcourse"></span>
+              <b>Batch</b><span id="vyear"></span>
+              <b>DOB</b><span id="vdob"></span>
+              <b>Blood</b><span id="vblood"></span>
+              <b>Phone</b><span id="vphone"></span>
+              <b>Address</b><span id="vaddr"></span>
+            </div>
+          </div>
+        </div>
+        <div class="foot">
+          <div class="valid">Valid till: <b id="vvalid"></b></div>
+          <div class="sig"><img id="vsig" alt="" style="display:none"><div id="vsigT"></div></div>
+          <div class="bar"></div>
+        </div>
+      </div>
+    </div></div>
+    <div style="color:var(--mute);font-size:12px;margin-top:10px">Standard ID size 85.6 × 54 mm. Exports at high resolution.</div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const card=$('card');
+function fmtDate(v){if(!v)return'';const d=new Date(v+'T00:00:00');return isNaN(d)?v:d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}
+const text={college:'vcollege',tag:'vtag',name:'vname',id:'vid',blood:'vblood',course:'vcourse',year:'vyear',phone:'vphone',addr:'vaddr',valid:'vvalid',sigT:'vsigT'};
+function render(){
+  for(const k in text)$(text[k]).textContent=$(k).value;
+  $('vdob').textContent=fmtDate($('dob').value);
+  const c=$('cc').value;
+  card.style.setProperty('--c',c);
+  card.style.background=$('cb').value;
+  $('vhead').style.background=c;$('vhead').style.color=$('ht').value;
+  $('vbg').style.opacity=$('bgO').value/100;
+}
+document.querySelectorAll('input').forEach(i=>i.addEventListener('input',render));
+function load(fileId,cb){
+  $(fileId).addEventListener('change',e=>{
+    const f=e.target.files[0];if(!f)return;
+    const r=new FileReader();r.onload=()=>cb(r.result);r.readAsDataURL(f);
+  });
+}
+function setImg(el,url,alt){el.textContent='';const i=new Image();i.src=url;i.alt=alt;el.appendChild(i)}
+load('logoF',u=>setImg($('vlogo'),u,'College logo'));
+load('picF',u=>setImg($('vpic'),u,'Student photo'));
+load('bgF',u=>{$('vbg').style.backgroundImage='url("'+u+'")'});
+load('sigF',u=>{const s=$('vsig');s.src=u;s.style.display='block'});
+
+function fit(){
+  const w=Math.min($('fit').clientWidth,540),s=w/540;
+  $('scaler').style.transform='scale('+s+')';
+  $('fit').style.height=(340*s)+'px';
+}
+addEventListener('resize',fit);
+
+function say(t){$('msg').textContent=t}
+async function snap(){
+  if(typeof html2canvas==='undefined')throw new Error('Image library did not load.');
+  return html2canvas(card,{scale:4,backgroundColor:null,useCORS:true,
+    onclone:d=>{d.getElementById('scaler').style.transform='none'}});
+}
+const base=()=>($('name').value||'student').trim().replace(/[^\w\-]+/g,'_')+'_ID';
+async function save(filename,blob){
+  try{
+    const dl=await claude.use('downloads');
+    if(dl){await dl.save({filename,data:blob});say('Saved '+filename);return}
+  }catch(e){if(e&&e.code==='declined'){say('Download cancelled.');return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;
+  document.body.appendChild(a);a.click();a.remove();say('Downloaded '+filename);
+}
+$('png').addEventListener('click',async()=>{
+  try{say('Preparing PNG…');const cv=await snap();
+    cv.toBlob(b=>save(base()+'.png',b),'image/png');
+  }catch(e){say('Could not create PNG: '+e.message)}
+});
+$('pdf').addEventListener('click',async()=>{
+  try{say('Preparing PDF…');const cv=await snap();
+    const {jsPDF}=window.jspdf;
+    const pdf=new jsPDF({orientation:'landscape',unit:'mm',format:[54,85.6]});
+    pdf.addImage(cv.toDataURL('image/png'),'PNG',0,0,85.6,54);
+    await save(base()+'.pdf',pdf.output('blob'));
+  }catch(e){say('Could not create PDF: '+e.message)}
+});
+render();fit();
+</script>
+</body>
+</html>
